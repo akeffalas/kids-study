@@ -9,3 +9,8 @@ __pycache__/
 .coverage
 
 .DS_Store
+
+# Chapter 4's banner is a movie-poster photo, kept local and out of this public
+# repo, along with the PDF built from it
+chapter-4/mario-banner.jpg
+chapter-4/Mario-Galaxy-Number-Theory-Review.pdf

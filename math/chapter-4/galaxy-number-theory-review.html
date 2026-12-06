@@ -1,0 +1,748 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><title>Galaxy Number Theory</title>
+<style>
+  /* ============================================================
+     DESIGN TOKENS - every rule below resolves to these.
+     Token names are shared with the Hyrule, Star Fox and Hogwarts
+     worksheets so the same print contract (worksheet/spec.py) applies.
+     Illustration SVGs keep their own literal colors.
+     ============================================================ */
+  :root {
+    /* type ramp - 6 steps */
+    --t-xs: 11px; --t-sm: 13px; --t-md: 16px;
+    --t-lg: 18px; --t-xl: 22px; --t-display: 28px;
+    /* spacing scale - 5 steps */
+    --s1: 4px; --s2: 8px; --s3: 16px; --s4: 24px; --s5: 32px;
+    /* stroke weights - 3 steps */
+    --k1: 2px; --k2: 3px; --k3: 4px;
+    /* grid: 12 cols over a 675px body column. prose 10, data 12. */
+    --w-prose: 563px; --w-data: 675px;
+    /* color - 13 tokens */
+    --ink:     #1A1B26;  /* body text             */
+    --ink2:    #44475A;  /* secondary / italic    */
+    --title:   #1E2A66;  /* headings, badges (deep space navy) */
+    --label:   #5B3A8C;  /* sub-labels (nebula purple) */
+    --rule:    #50535F;  /* dotted rules, boxes (dark enough for greyscale inkjet) */
+    --gold:    #8C6A12;  /* container borders     */
+    --gold-hi: #E3B23C;  /* accents, badge ring   */
+    --green:   #0F5C3A;  /* ANSWER SPACES ONLY (and answers in the key) */
+    --red:     #A8321A;  /* the action words of a directive, nothing else */
+    --paper1:  #F3F4FC;  /* banner gradient start */
+    --paper2:  #DFE3F5;  /* banner gradient end   */
+    --paper3:  #F9FAFE;  /* tinted fill           */
+    --tint:    #F5F6FF;  /* quest wash            */
+  }
+
+  @page { size: letter; margin: 0.38in 0.5in; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Chalkboard SE", "Comic Sans MS", "Marker Felt", sans-serif;
+    color: var(--ink);
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .num { font-family: "Avenir Next", "Helvetica Neue", Helvetica, sans-serif;
+         font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+  /* every page fills the sheet so the footer sits on the bottom edge */
+  .page { page-break-after: always; min-height: 960px;
+          display: flex; flex-direction: column; }
+  .page:last-child { page-break-after: auto; }
+
+  /* ---------- page 1 banner ---------- */
+  .banner {
+    position: relative; border: 5px solid var(--gold); border-radius: 18px;
+    background: linear-gradient(135deg,var(--paper1) 0%, var(--paper2) 100%);
+    padding: var(--s3) 124px var(--s3) 136px; margin-bottom: var(--s3);
+    display: flex; flex-direction: column; justify-content: center; min-height: 160px;
+  }
+  .banner h1 { margin: 0 0 var(--s1); font-size: var(--t-display); color: var(--title);
+               line-height: 1.12; white-space: nowrap; }
+  .banner .sub { font-size: var(--t-sm); color: var(--ink2); margin: 0 0 var(--s3); }
+  /* the supplied photo, in greyscale so it prints cleanly on any printer */
+  .banner .hero { position: absolute; left: var(--s3); top: 50%;
+                  transform: translateY(-50%); width: 104px; height: 140px;
+                  object-fit: cover; border-radius: 12px;
+                  border: var(--k2) solid var(--gold);
+                  filter: grayscale(100%) contrast(1.08) brightness(1.04); }
+  .fields { display: flex; gap: var(--s4); font-size: var(--t-sm); color: var(--ink2);
+            max-width: var(--w-prose); }
+  .fields div { display: flex; align-items: baseline; gap: var(--s2); }
+  .fields div:first-child { flex: 1; }
+  .fields span { flex: 1; border-bottom: 2.5px dotted var(--rule); min-width: 90px; }
+  .fields div:last-child span { min-width: 104px; }
+  .banner .score { position: absolute; right: var(--s4); top: 50%; transform: translateY(-50%);
+                   width: 84px; height: 84px; border-radius: 50%;
+                   border: var(--k2) solid var(--gold); background: #fff;
+                   display: flex; flex-direction: column; align-items: center;
+                   justify-content: center; font-size: var(--t-xs); color: var(--ink2);
+                   text-align: center; line-height: 1.1; }
+  .banner .score .num { font-size: var(--t-md); color: var(--title); }
+  .banner .score span { display: inline-block; width: 42px; height: 20px;
+                        border-bottom: 2.5px dotted var(--rule); }
+
+  /* ---------- running header ---------- */
+  .mini { display: flex; align-items: center; gap: var(--s3);
+          border: var(--k3) solid var(--gold); border-radius: 15px;
+          background: linear-gradient(135deg,var(--paper1) 0%, var(--paper2) 100%);
+          padding: var(--s2) var(--s3); margin-bottom: var(--s3); }
+  .mini h1 { margin: 0; font-size: var(--t-lg); color: var(--title); }
+  .mini .pg { margin-left: auto; font-size: var(--t-sm); color: var(--ink2);
+              font-style: italic; }
+  .mini .mname { font-size: var(--t-sm); color: var(--ink2); white-space: nowrap; }
+  .mini .mname span { display: inline-block; border-bottom: 2.5px dotted var(--rule);
+                      min-width: 128px; }
+  .mini svg { flex: 0 0 auto; }
+
+  /* ---------- problem shell ---------- */
+  .p { display: flex; gap: var(--s3); margin-bottom: var(--s4);
+       page-break-inside: avoid; }
+  .badge { flex: 0 0 33px; height: 33px; border-radius: 50%; background: var(--title);
+           color: #fff; font-size: var(--t-lg); font-weight: 700; display: flex;
+           align-items: center; justify-content: center;
+           border: var(--k2) solid var(--gold-hi); }
+  .qcol { flex: 0 0 33px; display: flex; flex-direction: column; align-items: center;
+          gap: var(--s2); }
+  .qcol .badge { flex: none; width: 33px; height: 33px; }
+  .qstar { width: 26px; height: 26px; }
+  .body { flex: 1; padding-top: 1px; }
+  .q { font-size: var(--t-md); line-height: 1.45; margin: 0; max-width: var(--w-prose); }
+  .q .val { color: var(--ink); }
+  /* unused here; kept so the shared print contract (worksheet/spec.py) still binds */
+  .bank .chip { border: 2.5px solid var(--rule); border-radius: 999px;
+                background: var(--paper3); padding: var(--s1) var(--s3);
+                font-size: var(--t-sm); color: var(--ink); font-weight: 700; }
+  /* red marks only the verb phrase a child acts on */
+  .ask { color: var(--red); font-weight: 700; text-decoration: underline; white-space: nowrap;
+          text-decoration-thickness: 2px; text-underline-offset: 3px; }
+  .grp { white-space: nowrap; }
+
+  .sub2 { display: flex; align-items: baseline; gap: var(--s2); font-size: var(--t-md);
+          margin: var(--s2) 0 0; max-width: var(--w-data); line-height: 1.5; }
+  /* two sub-parts side by side */
+  .split { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); max-width: var(--w-data); }
+  .split.wide-right { grid-template-columns: 1fr 1.75fr; }
+  .row.tight { flex-wrap: nowrap; gap: var(--s1); }
+  .row.tight .unit { margin-right: var(--s2); }
+  .sub2 .lbl { flex: 0 0 15px; color: var(--label); font-weight: 700; }
+  .sub2 .txt { flex: 1; }
+
+  /* ============ THE THREE ANSWER AFFORDANCES ============
+     1. WORKING  - dotted: rules, dotted boxes, dashed pads. Scratch space, not marked.
+     2. ANSWER   - solid green box (or circle for a symbol). One per final answer.
+     3. CHOICE   - outlined pill. "Circle one."                                    */
+  .line { border-bottom: 3px dotted var(--rule); height: 30px;
+          max-width: var(--w-data); }
+  .mlist { display: flex; align-items: flex-end; gap: var(--s2); font-size: var(--t-md);
+           color: var(--ink2); font-weight: 700; margin-top: var(--s2);
+           max-width: var(--w-data); }
+  .mlist .line { flex: 1; }
+  .bx { display: inline-block; height: 34px; min-width: 74px;
+        border: 2.5px dotted var(--rule); border-radius: 9px; background: #fff;
+        vertical-align: -11px; margin: 0 var(--s1); }
+  .bx.sm { min-width: 46px; }
+  .bx.lg { min-width: 100px; margin: 0; }
+  .bx.wide { min-width: 220px; margin: 0; }
+  .bx.ans { border: var(--k2) solid var(--green); }
+  .oc { display: inline-block; width: 36px; height: 36px; border: var(--k2) solid var(--green);
+        border-radius: 50%; background: #fff; vertical-align: middle; margin: 0 var(--s2); }
+  .opt { display: inline-flex; align-items: center; justify-content: center;
+         min-width: 36px; height: 32px; padding: 0 var(--s2);
+         border: 2.5px solid var(--rule); border-radius: 999px; background: #fff;
+         font-size: var(--t-md); font-weight: 700; color: var(--ink); }
+  .opts { display: inline-flex; gap: var(--s2); margin-left: var(--s2); }
+
+  /* ---------- stacked fractions ---------- */
+  .fr { display: inline-flex; flex-direction: column; align-items: center;
+        vertical-align: middle; line-height: 1.05; margin: 0 3px; text-align: center; }
+  .fr > span:first-child { border-bottom: var(--k1) solid currentColor;
+                           padding: 0 3px 2px; min-width: 100%; }
+  .fr > span:last-child { padding-top: 2px; }
+  .fr .bx { margin: 2px 0; height: 30px; min-width: 44px; vertical-align: 0; }
+  .mixed { display: inline-flex; align-items: center; white-space: nowrap; }
+  /* answer shape for a mixed number: whole box, then a stacked fraction */
+  .mixans { display: inline-flex; align-items: center; gap: var(--s1); vertical-align: middle; }
+  .mixans > .bx.sm { min-width: 40px; height: 40px; margin: 0; }
+
+  /* ---------- table: spans the body column ---------- */
+  table { border-collapse: collapse; margin: var(--s2) 0 0;
+          width: 100%; table-layout: fixed; max-width: var(--w-data); }
+  th, td { border: 2.5px solid var(--ink2); padding: var(--s1) var(--s2);
+           font-size: var(--t-lg); text-align: center;
+           color: var(--ink); height: 44px; }
+  th { background: var(--paper2); color: var(--title); font-size: var(--t-sm);
+       height: auto; border-bottom-width: 4px; }
+  td.fill { background: var(--paper3); }
+  td .bx { margin: 0; }
+
+  /* ---------- cards ---------- */
+  .cardrow { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap;
+             margin-top: var(--s2); max-width: var(--w-data); }
+  .card { display: flex; align-items: center; justify-content: center; gap: var(--s2);
+          border: 0; border-radius: 12px; background: var(--paper1);
+          padding: var(--s2) var(--s3); font-size: var(--t-lg); color: var(--ink); }
+  .card .lbl { font-size: var(--t-md); color: var(--label); }
+  .card.capped { flex-direction: column; gap: var(--s1); padding-top: var(--s1); }
+  .card .cap { font-size: var(--t-sm); color: var(--label); font-weight: 700; }
+  .card .mrow { display: flex; align-items: center; gap: var(--s2); }
+  .card .bx { margin: 0; vertical-align: middle; }
+  .cardrow.grid2 { display: grid; grid-template-columns: 1fr 1fr; }
+  .cardrow.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; }
+  .cardrow.grid4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s2); }
+  .cardrow.grid4 .card { padding: var(--s2); }
+
+  /* ---------- work areas ---------- */
+  .pad { border: 3px dashed var(--rule); border-radius: 11px; background: #fff;
+         position: relative; margin-top: var(--s2); max-width: var(--w-data); }
+  .pad > span { position: absolute; top: var(--s1); left: var(--s3); font-size: var(--t-sm);
+                color: var(--ink2); }
+  .pad.tree { height: 240px; }
+  .pad.work { height: 150px; }
+  .pad.work.mid { height: 116px; }
+  .pad.work.lcd { height: 76px; }
+  .pad.work.sm { height: 96px; margin-bottom: var(--s2); }
+  .pad.tree .root { position: absolute; top: 14px; left: 50%; transform: translateX(-50%);
+                    font-size: var(--t-xl); color: var(--ink); }
+  .tip { font-size: var(--t-md); color: var(--ink2); margin: var(--s1) 0 0;
+         max-width: var(--w-prose); line-height: 1.45; }
+  .tip b { color: var(--label); }
+  /* self-checks get their own look: a tick box the child can mark */
+  .tip.chk { display: inline-flex; align-items: center; gap: var(--s2); margin-top: var(--s2);
+             padding: var(--s1) var(--s3) var(--s1) var(--s2); border-radius: 10px;
+             background: var(--paper1); max-width: none; }
+  .tip.chk::before { content: ""; flex: 0 0 18px; height: 18px; border: 2.5px solid var(--rule);
+                     border-radius: 4px; background: #fff; }
+  .step { display: flex; align-items: baseline; gap: var(--s2); margin: var(--s1) 0 0 23px;
+          font-size: var(--t-md); line-height: 1.5; }
+  .step .sn { color: var(--label); font-weight: 700; }
+  .pies { display: block; margin-top: var(--s2); }
+  .split.pics { grid-template-columns: 1.2fr 1fr; }
+  .legend { font-size: var(--t-sm); color: var(--ink2); font-weight: 700; margin: var(--s2) 0 0; }
+  .bonus { display: inline-flex; align-items: center; gap: var(--s1); margin-right: var(--s1);
+           vertical-align: -5px;
+           color: var(--title); font-weight: 700; }
+  .bstar { width: 22px; height: 22px; }
+  .reflect { display: flex; align-items: flex-end; gap: var(--s2); margin: var(--s2) 0 var(--s1) 49px;
+             padding-top: var(--s2); border-top: 2.5px dotted var(--rule); font-size: var(--t-md);
+             color: var(--ink2); font-weight: 700; max-width: 100%; }
+  .reflect .bx { margin: 0; }
+  .reflect .wl { flex: 1; height: 30px; border-bottom: 3px dotted var(--rule); }
+  .howto { font-size: var(--t-sm); color: var(--ink2); margin: var(--s2) 0 0; }
+  .howto b { color: var(--title); }
+  .card .opts { margin-left: var(--s3); }
+  .cardrow:has(.capped) { align-items: stretch; }
+  .sub2 > .fr, .sub2 > .bx { align-self: center; margin: 0; }
+  .sub2.inl .txt { flex: 0 1 auto; }
+  .sub2 > .unit { font-weight: 400; color: var(--ink); }
+  .cardrow.cmp4 .card { padding: var(--s2) var(--s1); gap: 0; }
+  .cardrow.cmp4 .oc { margin: 0 var(--s1); }
+  .card.capped { justify-content: flex-start; }
+  table.roomy td { height: 100px; }
+  .line.tall { height: 40px; }
+  .row { display: flex; align-items: center; gap: var(--s2); flex-wrap: wrap;
+         margin-top: var(--s2); font-size: var(--t-md); color: var(--ink2); font-weight: 700; }
+  .row .bx { margin: 0; }
+  .row .num { color: var(--ink); font-size: var(--t-lg); }
+  .row .unit { font-weight: 400; color: var(--ink); margin-right: var(--s3); }
+
+  /* organized list: the first rows are started, the rest are open */
+  .olist { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s3) var(--s4);
+           margin-top: var(--s3); max-width: var(--w-data); }
+  .olist .pair { display: flex; align-items: center; gap: var(--s1); font-size: var(--t-lg);
+                 color: var(--ink); }
+  .olist .pair .bx { margin: 0; min-width: 52px; height: 40px; }
+
+  /* the ordering strip: four boxes joined by < */
+  .order { display: flex; align-items: center; gap: var(--s2); margin-top: var(--s2);
+           font-size: var(--t-xl); color: var(--ink); }
+  .order .bx { margin: 0; min-width: 76px; height: 50px; }
+  .order .end { font-size: var(--t-sm); color: var(--ink2); }
+
+  .nl { display: block; margin-top: var(--s3); width: 100%; max-width: var(--w-data); }
+  .nlwrap { position: relative; max-width: var(--w-data); padding-bottom: 80px; }
+  .nlans { position: absolute; bottom: 0; transform: translateX(-50%); display: flex;
+           align-items: center; gap: var(--s1); font-size: var(--t-md); font-weight: 700;
+           color: var(--ink2); white-space: nowrap; }
+  .nlans .bx { margin: 0; }
+
+  .footer { margin-top: auto; padding-top: var(--s3); text-align: center;
+            font-size: var(--t-sm); color: var(--ink2); }
+
+  /* ---------- answer key: Question | Answer | Watch for ---------- */
+  .key h1 { font-size: var(--t-lg); color: var(--title); margin: 0; }
+  table.ktab { margin: 0; max-width: none; }
+  .ktab th { text-align: left; font-size: var(--t-sm); padding: var(--s1) var(--s2); }
+  .ktab td { text-align: left; vertical-align: top; height: auto; color: var(--ink);
+             font-size: var(--t-sm); line-height: 1.38; padding: 3px var(--s2);
+             border-width: var(--k1); }
+  .ktab col.cq { width: 100px; } .ktab col.cw { width: 38%; }
+  .keynote { font-size: var(--t-sm); color: var(--ink2); margin: 0 0 var(--s2); }
+  .keynote b { color: var(--title); }
+  .ktab .qn { font-size: var(--t-lg); color: var(--title); font-weight: 700; display: block; }
+  .ktab .ref { color: var(--label); font-size: var(--t-xs); font-weight: 700; }
+  .ktab .a { color: var(--green); font-weight: 700; }
+  .ktab .why { color: var(--ink2); }
+</style></head>
+<body>
+
+<!-- ============================ PAGE 1 ============================ -->
+<div class="page first">
+
+<div class="banner">
+  <!-- Mario, cropped from the movie poster the family supplied (mario-banner.jpg) -->
+  <img class="hero" src="mario-banner.jpg" alt="Mario">
+  <h1>Galaxy Number Theory</h1>
+  <p class="sub">Grade 5 &#9679; Chapter 4 Review &#9679; Number Theory and Fractions &#9679; Page 1 of 6</p>
+  <div class="fields">
+    <div>Star Captain: <span></span></div>
+    <div>Date: <span></span></div>
+  </div>
+  <p class="howto"><b>&#9733;</b> Color a whole star when a question is all right,
+     half a star when it is mostly right.</p>
+  <div class="score">Power<br>Stars<div class="num"><span></span>/10</div></div>
+</div>
+
+<div class="p"><div class="qcol"><div class="badge">1</div><svg class="qstar" viewBox="0 0 200 200" aria-label="star to color in"><path d="M100,14 L125,74 L190,79 L140,121 L156,186 L100,151 L44,186 L60,121 L10,79 L75,74 Z" fill="#fff" stroke="#50535F" stroke-width="12" stroke-linejoin="round"/></svg></div><div class="body">
+  <p class="q">A <b>prime</b> number has exactly 2 factors. A <b>composite</b> number has more
+     than 2. Some numbers are neither! <span class="ask">Circle P, C, or N</span> for each planet.</p>
+  <p class="legend">P = prime &nbsp;&#9679;&nbsp; C = composite &nbsp;&#9679;&nbsp; N = neither</p>
+  <div class="cardrow grid3 num">
+    <div class="card"><span class="lbl">a.</span>23<span class="opts"><span class="opt">P</span><span class="opt">C</span><span class="opt">N</span></span></div>
+    <div class="card"><span class="lbl">b.</span>39<span class="opts"><span class="opt">P</span><span class="opt">C</span><span class="opt">N</span></span></div>
+    <div class="card"><span class="lbl">c.</span>41<span class="opts"><span class="opt">P</span><span class="opt">C</span><span class="opt">N</span></span></div>
+    <div class="card"><span class="lbl">d.</span>49<span class="opts"><span class="opt">P</span><span class="opt">C</span><span class="opt">N</span></span></div>
+    <div class="card"><span class="lbl">e.</span>1<span class="opts"><span class="opt">P</span><span class="opt">C</span><span class="opt">N</span></span></div>
+    <div class="card"><span class="lbl">f.</span>91<span class="opts"><span class="opt">P</span><span class="opt">C</span><span class="opt">N</span></span></div>
+  </div>
+</div></div>
+
+<div class="p"><div class="qcol"><div class="badge">2</div><svg class="qstar" viewBox="0 0 200 200" aria-label="star to color in"><path d="M100,14 L125,74 L190,79 L140,121 L156,186 L100,151 L44,186 L60,121 L10,79 L75,74 Z" fill="#fff" stroke="#50535F" stroke-width="12" stroke-linejoin="round"/></svg></div><div class="body">
+  <p class="q">Mario collected <b class="num val">72</b> Star Bits.</p>
+  <p class="sub2"><span class="lbl">a.</span><span class="txt">
+     <span class="ask">Make a factor tree</span> for 72.</span></p>
+  <p class="tip"><b>Tip:</b> circle the primes at the ends of your branches.</p>
+  <div class="pad tree"><span>Factor tree</span><div class="root num">72</div></div>
+  <div class="split">
+    <div><p class="sub2"><span class="lbl">b.</span><span class="txt">
+       <span class="ask">Write the prime factorization</span> of 62. Use exponents.</span></p>
+    <div class="row">72 = <span class="bx wide ans"></span></div></div>
+    <div><p class="sub2"><span class="lbl">c.</span><span class="txt">For
+       <span class="num val">5&sup3;</span>, <span class="ask">name the base and exponent</span>,
+       then find its value.</span></p>
+    <div class="row">Base <span class="bx sm ans"></span> Exp. <span class="bx sm ans"></span>
+       Value <span class="bx ans"></span></div></div>
+  </div>
+</div></div>
+
+<p class="footer">&#9733; You got a Power Star! &#9679; turn the page &#9733;</p>
+</div>
+
+<!-- ============================ PAGE 2 ============================ -->
+<div class="page">
+
+<div class="mini">
+  <svg width="28" height="28" viewBox="0 0 200 200" aria-label="star">
+    <path d="M100,12 L126,74 L192,78 L141,121 L158,188 L100,152 L42,188 L59,121
+             L8,78 L74,74 Z" fill="#E3B23C" stroke="#1A1B26" stroke-width="12"
+          stroke-linejoin="round"/>
+  </svg>
+  <h1>Galaxy Number Theory</h1>
+  <div class="pg">Page 2 of 6</div>
+  <div class="mname">Name: <span></span></div>
+</div>
+
+<div class="p"><div class="qcol"><div class="badge">3</div><svg class="qstar" viewBox="0 0 200 200" aria-label="star to color in"><path d="M100,14 L125,74 L190,79 L140,121 L156,186 L100,151 L44,186 L60,121 L10,79 L75,74 Z" fill="#fff" stroke="#50535F" stroke-width="12" stroke-linejoin="round"/></svg></div><div class="body">
+  <p class="q">Rosalina has <b class="num val">24</b> Star Bits, <b class="num val">36</b> coins,
+     and <b class="num val">48</b> mushrooms. She packs them into matching gift bags, with
+     nothing left over.</p>
+  <p class="sub2"><span class="lbl">a.</span><span class="txt">
+     <span class="ask">List the factors</span> of each number.</span></p>
+  <div class="mlist">24: <div class="line"></div></div>
+  <div class="mlist">36: <div class="line"></div></div>
+  <div class="mlist">48: <div class="line"></div></div>
+  <p class="sub2"><span class="lbl">b.</span><span class="txt">
+     <span class="ask">Find the GCF</span> (greatest common factor), the most bags she can make:
+     &nbsp;<span class="bx ans"></span> bags</span></p>
+  <p class="sub2"><span class="lbl">c.</span><span class="txt">
+     <span class="ask">Fill in</span> what goes in each bag.</span></p>
+  <div class="row"><span class="bx sm ans"></span><span class="unit">Star Bits</span>
+     <span class="bx sm ans"></span><span class="unit">coins</span>
+     <span class="bx sm ans"></span><span class="unit">mushrooms</span></div>
+  <p class="sub2"><span class="lbl">d.</span><span class="txt">
+     <span class="ask">Circle factor or multiple.</span></span></p>
+  <div class="row">8 is a <span class="opts"><span class="opt">factor</span><span class="opt">multiple</span></span>
+     of 24.<span class="unit"></span>
+     48 is a <span class="opts"><span class="opt">factor</span><span class="opt">multiple</span></span> of 24.</div>
+</div></div>
+
+<div class="p"><div class="qcol"><div class="badge">4</div><svg class="qstar" viewBox="0 0 200 200" aria-label="star to color in"><path d="M100,14 L125,74 L190,79 L140,121 L156,186 L100,151 L44,186 L60,121 L10,79 L75,74 Z" fill="#fff" stroke="#50535F" stroke-width="12" stroke-linejoin="round"/></svg></div><div class="body">
+  <p class="q">A Luma can change shape but not size!</p>
+  <p class="sub2"><span class="lbl">a.</span><span class="txt">Each pair of fractions is equal.
+     <span class="ask">Find the missing number.</span></span></p>
+  <div class="cardrow grid4 num">
+    <div class="card">
+      <span class="fr"><span>3</span><span>4</span></span> =
+      <span class="fr"><span><span class="bx ans"></span></span><span>20</span></span></div>
+    <div class="card">
+      <span class="fr"><span>2</span><span>5</span></span> =
+      <span class="fr"><span>8</span><span><span class="bx ans"></span></span></span></div>
+    <div class="card">
+      <span class="fr"><span>18</span><span>30</span></span> =
+      <span class="fr"><span><span class="bx ans"></span></span><span>5</span></span></div>
+    <div class="card">
+      <span class="fr"><span>5</span><span>6</span></span> =
+      <span class="fr"><span>35</span><span><span class="bx ans"></span></span></span></div>
+  </div>
+  <p class="sub2"><span class="lbl">b.</span><span class="txt">Is each fraction closest to 0,
+     &frac12;, or 1? <span class="ask">Circle one.</span></span></p>
+  <div class="cardrow grid3 num">
+    <div class="card"><span class="fr"><span>2</span><span>9</span></span><span class="opts"><span class="opt">0</span><span class="opt">&frac12;</span><span class="opt">1</span></span></div>
+    <div class="card"><span class="fr"><span>11</span><span>12</span></span><span class="opts"><span class="opt">0</span><span class="opt">&frac12;</span><span class="opt">1</span></span></div>
+    <div class="card"><span class="fr"><span>4</span><span>7</span></span><span class="opts"><span class="opt">0</span><span class="opt">&frac12;</span><span class="opt">1</span></span></div>
+  </div>
+</div></div>
+
+<p class="footer">&#9733; Shining bright! &#9679; keep going &#9733;</p>
+</div>
+
+<!-- ============================ PAGE 3 ============================ -->
+<div class="page">
+
+<div class="mini">
+  <svg width="28" height="28" viewBox="0 0 200 200" aria-label="star">
+    <path d="M100,12 L126,74 L192,78 L141,121 L158,188 L100,152 L42,188 L59,121
+             L8,78 L74,74 Z" fill="#E3B23C" stroke="#1A1B26" stroke-width="12"
+          stroke-linejoin="round"/>
+  </svg>
+  <h1>Galaxy Number Theory</h1>
+  <div class="pg">Page 3 of 6</div>
+  <div class="mname">Name: <span></span></div>
+</div>
+
+<div class="p"><div class="qcol"><div class="badge">5</div><svg class="qstar" viewBox="0 0 200 200" aria-label="star to color in"><path d="M100,14 L125,74 L190,79 L140,121 L156,186 L100,151 L44,186 L60,121 L10,79 L75,74 Z" fill="#fff" stroke="#50535F" stroke-width="12" stroke-linejoin="round"/></svg></div><div class="body">
+  <p class="q">Bowser's fractions need to be simplified!</p>
+  <p class="sub2"><span class="lbl">a.</span><span class="txt">Simplify each fraction.</span></p>
+  <p class="step"><span class="sn">1.</span><span><span class="ask">Find the GCF</span> of the numerator and denominator.</span></p>
+  <p class="step"><span class="sn">2.</span><span><span class="ask">Divide both</span> by the GCF to write the fraction in lowest terms.</span></p>
+  <table class="num roomy">
+    <tr><th>Fraction</th><th>GCF</th><th>Lowest terms</th></tr>
+    <tr><td class="fill"><span class="fr"><span>18</span><span>24</span></span></td>
+        <td><span class="bx ans"></span></td>
+        <td><span class="fr"><span><span class="bx ans"></span></span><span><span class="bx ans"></span></span></span></td></tr>
+    <tr><td class="fill"><span class="fr"><span>28</span><span>42</span></span></td>
+        <td><span class="bx ans"></span></td>
+        <td><span class="fr"><span><span class="bx ans"></span></span><span><span class="bx ans"></span></span></span></td></tr>
+    <tr><td class="fill"><span class="fr"><span>45</span><span>60</span></span></td>
+        <td><span class="bx ans"></span></td>
+        <td><span class="fr"><span><span class="bx ans"></span></span><span><span class="bx ans"></span></span></span></td></tr>
+  </table>
+  <p class="tip chk"><b>Check:</b> Is 1 the only number that divides both? If not, keep simplifying.</p>
+  <p class="sub2"><span class="lbl">b.</span><span class="txt">Bowser says
+     <span class="num val"><span class="fr"><span>15</span><span>28</span></span></span> can be
+     simplified more. Is it already in lowest terms?
+     <span class="ask">Circle one, then explain</span> how you know.
+     <span class="opts"><span class="opt">Yes</span><span class="opt">No</span></span></span></p>
+  <div class="line tall"></div>
+  <div class="line tall"></div>
+  <div class="line tall"></div>
+  <div class="line tall"></div>
+</div></div>
+
+<p class="footer">&#9733; Great work! &#9679; keep going &#9733;</p>
+</div>
+
+<!-- ============================ PAGE 4 ============================ -->
+<div class="page">
+
+<div class="mini">
+  <svg width="28" height="28" viewBox="0 0 200 200" aria-label="star">
+    <path d="M100,12 L126,74 L192,78 L141,121 L158,188 L100,152 L42,188 L59,121
+             L8,78 L74,74 Z" fill="#E3B23C" stroke="#1A1B26" stroke-width="12"
+          stroke-linejoin="round"/>
+  </svg>
+  <h1>Galaxy Number Theory</h1>
+  <div class="pg">Page 4 of 6</div>
+  <div class="mname">Name: <span></span></div>
+</div>
+
+<div class="p"><div class="qcol"><div class="badge">6</div><svg class="qstar" viewBox="0 0 200 200" aria-label="star to color in"><path d="M100,14 L125,74 L190,79 L140,121 L156,186 L100,151 L44,186 L60,121 L10,79 L75,74 Z" fill="#fff" stroke="#50535F" stroke-width="12" stroke-linejoin="round"/></svg></div><div class="body">
+  <p class="q">A Launch Star fires Mario every <b class="num val">4</b> minutes, Luigi every
+     <b class="num val">6</b> minutes, and a Luma every <b class="num val">9</b> minutes. All three
+     launch together at the start.</p>
+  <p class="sub2"><span class="lbl">a.</span><span class="txt">When will all three launch
+     together again? <span class="ask">Find the LCM</span> (least common multiple).</span></p>
+  <div class="mlist">Multiples of 4: <div class="line"></div></div>
+  <div class="mlist">Multiples of 6: <div class="line"></div></div>
+  <div class="mlist">Multiples of 9: <div class="line"></div></div>
+  <div class="row">LCM = <span class="bx ans"></span><span class="unit">minutes</span></div>
+  <p class="sub2"><span class="lbl">b.</span><span class="txt">
+     The LCM you found in part a is the LCD (least common denominator).
+     <span class="ask">Rename</span> all three fractions using it.</span></p>
+  <div class="cardrow grid3 num">
+    <div class="card"><span class="fr"><span>3</span><span>4</span></span> = <span class="fr"><span><span class="bx ans"></span></span><span><span class="bx ans"></span></span></span></div>
+    <div class="card"><span class="fr"><span>5</span><span>6</span></span> = <span class="fr"><span><span class="bx ans"></span></span><span><span class="bx ans"></span></span></span></div>
+    <div class="card"><span class="fr"><span>7</span><span>9</span></span> = <span class="fr"><span><span class="bx ans"></span></span><span><span class="bx ans"></span></span></span></div>
+  </div>
+</div></div>
+
+<div class="p"><div class="qcol"><div class="badge">7</div><svg class="qstar" viewBox="0 0 200 200" aria-label="star to color in"><path d="M100,14 L125,74 L190,79 L140,121 L156,186 L100,151 L44,186 L60,121 L10,79 L75,74 Z" fill="#fff" stroke="#50535F" stroke-width="12" stroke-linejoin="round"/></svg></div><div class="body">
+  <p class="q">Luigi bakes Star Bit pies. Each circle is one whole pie, cut into equal slices.</p>
+  <div class="split pics">
+    <div><p class="sub2"><span class="lbl">a.</span><span class="txt">
+       <span class="ask">Write the mixed number</span> shown.</span></p>
+    <svg class="pies" viewBox="0 0 300 96" width="270" height="86" aria-label="three circles cut in fourths, 11 parts shaded"><g stroke="#1A1B26" stroke-width="3" stroke-linejoin="round"><path d="M50,48 L50.0,8.0 A40,40 0 0 1 90.0,48.0 Z" fill="#AEB6CC"/><path d="M50,48 L90.0,48.0 A40,40 0 0 1 50.0,88.0 Z" fill="#AEB6CC"/><path d="M50,48 L50.0,88.0 A40,40 0 0 1 10.0,48.0 Z" fill="#AEB6CC"/><path d="M50,48 L10.0,48.0 A40,40 0 0 1 50.0,8.0 Z" fill="#AEB6CC"/><path d="M150,48 L150.0,8.0 A40,40 0 0 1 190.0,48.0 Z" fill="#AEB6CC"/><path d="M150,48 L190.0,48.0 A40,40 0 0 1 150.0,88.0 Z" fill="#AEB6CC"/><path d="M150,48 L150.0,88.0 A40,40 0 0 1 110.0,48.0 Z" fill="#AEB6CC"/><path d="M150,48 L110.0,48.0 A40,40 0 0 1 150.0,8.0 Z" fill="#AEB6CC"/><path d="M250,48 L250.0,8.0 A40,40 0 0 1 290.0,48.0 Z" fill="#AEB6CC"/><path d="M250,48 L290.0,48.0 A40,40 0 0 1 250.0,88.0 Z" fill="#AEB6CC"/><path d="M250,48 L250.0,88.0 A40,40 0 0 1 210.0,48.0 Z" fill="#AEB6CC"/><path d="M250,48 L210.0,48.0 A40,40 0 0 1 250.0,8.0 Z" fill="#FFFFFF"/></g></svg>
+    <div class="row">Mixed number: <span class="mixans"><span class="bx sm ans"></span><span class="fr"><span><span class="bx ans"></span></span><span><span class="bx ans"></span></span></span></span></div></div>
+    <div><p class="sub2"><span class="lbl">b.</span><span class="txt">
+       <span class="ask">Shade</span> these pies to show <span class="num val"><span class="mixed">1<span class="fr"><span>2</span><span>3</span></span></span></span>.</span></p>
+    <svg class="pies" viewBox="0 0 200 96" width="180" height="86" aria-label="two circles cut in thirds, none shaded"><g stroke="#1A1B26" stroke-width="3" stroke-linejoin="round"><path d="M50,48 L50.0,8.0 A40,40 0 0 1 84.6,68.0 Z" fill="#FFFFFF"/><path d="M50,48 L84.6,68.0 A40,40 0 0 1 15.4,68.0 Z" fill="#FFFFFF"/><path d="M50,48 L15.4,68.0 A40,40 0 0 1 50.0,8.0 Z" fill="#FFFFFF"/><path d="M150,48 L150.0,8.0 A40,40 0 0 1 184.6,68.0 Z" fill="#FFFFFF"/><path d="M150,48 L184.6,68.0 A40,40 0 0 1 115.4,68.0 Z" fill="#FFFFFF"/><path d="M150,48 L115.4,68.0 A40,40 0 0 1 150.0,8.0 Z" fill="#FFFFFF"/></g></svg></div>
+  </div>
+  <p class="sub2"><span class="lbl">c.</span><span class="txt">Which whole number is each one
+     closest to? <span class="ask">Circle one.</span></span></p>
+  <div class="cardrow grid3 num">
+    <div class="card"><span class="lbl">a.</span><span class="fr"><span>17</span><span>5</span></span><span class="opts"><span class="opt">3</span><span class="opt">4</span></span></div>
+    <div class="card"><span class="lbl">b.</span><span class="mixed">2<span class="fr"><span>1</span><span>6</span></span></span><span class="opts"><span class="opt">2</span><span class="opt">3</span></span></div>
+    <div class="card"><span class="lbl">c.</span><span class="fr"><span>23</span><span>6</span></span><span class="opts"><span class="opt">3</span><span class="opt">4</span></span></div>
+  </div>
+</div></div>
+
+<p class="footer">&#9733; Halfway through the galaxy! This is a good place for a break. &#9733;</p>
+</div>
+
+<!-- ============================ PAGE 5 ============================ -->
+<div class="page">
+
+<div class="mini">
+  <svg width="28" height="28" viewBox="0 0 200 200" aria-label="star">
+    <path d="M100,12 L126,74 L192,78 L141,121 L158,188 L100,152 L42,188 L59,121
+             L8,78 L74,74 Z" fill="#E3B23C" stroke="#1A1B26" stroke-width="12"
+          stroke-linejoin="round"/>
+  </svg>
+  <h1>Galaxy Number Theory</h1>
+  <div class="pg">Page 5 of 6</div>
+  <div class="mname">Name: <span></span></div>
+</div>
+
+<div class="p"><div class="qcol"><div class="badge">8</div><svg class="qstar" viewBox="0 0 200 200" aria-label="star to color in"><path d="M100,14 L125,74 L190,79 L140,121 L156,186 L100,151 L44,186 L60,121 L10,79 L75,74 Z" fill="#fff" stroke="#50535F" stroke-width="12" stroke-linejoin="round"/></svg></div><div class="body">
+  <p class="q">The Hungry Luma ate <span class="num val"><span class="fr"><span>23</span><span>4</span></span></span>
+     bags of Star Bits!</p>
+  <p class="sub2"><span class="lbl">a.</span><span class="txt">A fraction bar means divide.
+     <span class="ask">Finish the division</span>, then write the mixed number.</span></p>
+  <div class="row"><span class="num">23 &divide; 4 =</span> <span class="bx"></span> R
+     <span class="bx sm"></span> &nbsp; so &nbsp;
+     <span class="num"><span class="fr"><span>23</span><span>4</span></span> =</span>
+     <span class="mixans"><span class="bx sm ans"></span><span class="fr"><span><span class="bx ans"></span></span><span><span class="bx ans"></span></span></span></span><span class="unit">bags</span></div>
+  <p class="tip chk"><b>Check:</b> your quotient &times; 4 + your remainder should equal 23.</p>
+  <p class="sub2"><span class="lbl">b.</span><span class="txt">
+     <span class="ask">Rewrite</span> each one in the form shown on its card.</span></p>
+  <div class="cardrow grid3 num">
+    <div class="card capped"><span class="cap">as a mixed number</span>
+      <span class="mrow"><span class="fr"><span>17</span><span>5</span></span> = <span class="mixans"><span class="bx sm ans"></span><span class="fr"><span><span class="bx ans"></span></span><span><span class="bx ans"></span></span></span></span></span></div>
+    <div class="card capped"><span class="cap">as a whole number</span>
+      <span class="mrow"><span class="fr"><span>18</span><span>6</span></span> = <span class="bx lg ans"></span></span></div>
+    <div class="card capped"><span class="cap">as an improper fraction</span>
+      <span class="mrow"><span class="mixed">4<span class="fr"><span>2</span><span>3</span></span></span> = <span class="fr"><span><span class="bx ans"></span></span><span><span class="bx ans"></span></span></span></span></div>
+  </div>
+  <div class="pad work sm"><span>Work space</span></div>
+  <p class="sub2"><span class="lbl">c.</span><span class="txt">
+     <span class="ask">Write a numerator</span> to make each one true.</span></p>
+  <div class="cardrow grid2 num">
+    <div class="card"><span class="fr"><span><span class="bx ans"></span></span><span>7</span></span> = 1</div>
+    <div class="card"><span class="fr"><span><span class="bx ans"></span></span><span>7</span></span> &gt; 1</div>
+  </div>
+  <p class="sub2"><span class="lbl">d.</span><span class="txt">Use the number line.</span></p>
+  <p class="step"><span class="sn">1.</span><span><span class="ask">Write the mixed number</span> for points A and B.</span></p>
+  <p class="step"><span class="sn">2.</span><span><span class="ask">Draw a dot</span> for
+     <span class="num val"><span class="fr"><span>9</span><span>4</span></span></span> and label it C.</span></p>
+  <div class="nlwrap">
+  <svg class="nl num" viewBox="0 0 640 84" aria-label="number line from 0 to 3 in fourths"><g stroke="#1A1B26" stroke-width="3" stroke-linecap="round"><line x1="20" y1="44" x2="620" y2="44"/><line x1="30.0" y1="30" x2="30.0" y2="58"/><line x1="77.5" y1="36" x2="77.5" y2="52"/><line x1="125.0" y1="36" x2="125.0" y2="52"/><line x1="172.5" y1="36" x2="172.5" y2="52"/><line x1="220.0" y1="30" x2="220.0" y2="58"/><line x1="267.5" y1="36" x2="267.5" y2="52"/><line x1="315.0" y1="36" x2="315.0" y2="52"/><line x1="362.5" y1="36" x2="362.5" y2="52"/><line x1="410.0" y1="30" x2="410.0" y2="58"/><line x1="457.5" y1="36" x2="457.5" y2="52"/><line x1="505.0" y1="36" x2="505.0" y2="52"/><line x1="552.5" y1="36" x2="552.5" y2="52"/><line x1="600.0" y1="30" x2="600.0" y2="58"/></g><g font-size="18" font-weight="700" fill="#1A1B26" text-anchor="middle"><text x="30" y="80">0</text><text x="220" y="80">1</text><text x="410" y="80">2</text><text x="600" y="80">3</text><circle cx="267.5" cy="44" r="7" fill="#1A1B26" stroke="none"/><text x="267.5" y="22">A</text><circle cx="552.5" cy="44" r="7" fill="#1A1B26" stroke="none"/><text x="552.5" y="22">B</text></g></svg>
+    <div class="nlans" style="left: 41.8%">A = <span class="mixans"><span class="bx sm ans"></span><span class="fr"><span><span class="bx ans"></span></span><span><span class="bx ans"></span></span></span></span></div>
+    <div class="nlans" style="left: 84%">B = <span class="mixans"><span class="bx sm ans"></span><span class="fr"><span><span class="bx ans"></span></span><span><span class="bx ans"></span></span></span></span></div>
+  </div>
+</div></div>
+
+<p class="footer">&#9733; Star Bits all eaten! &#9679; last page next &#9733;</p>
+</div>
+
+<!-- ============================ PAGE 6 ============================ -->
+<div class="page">
+
+<div class="mini">
+  <svg width="28" height="28" viewBox="0 0 200 200" aria-label="star">
+    <path d="M100,12 L126,74 L192,78 L141,121 L158,188 L100,152 L42,188 L59,121
+             L8,78 L74,74 Z" fill="#E3B23C" stroke="#1A1B26" stroke-width="12"
+          stroke-linejoin="round"/>
+  </svg>
+  <h1>Galaxy Number Theory</h1>
+  <div class="pg">Page 6 of 6</div>
+  <div class="mname">Name: <span></span></div>
+</div>
+
+<div class="p"><div class="qcol"><div class="badge">9</div><svg class="qstar" viewBox="0 0 200 200" aria-label="star to color in"><path d="M100,14 L125,74 L190,79 L140,121 L156,186 L100,151 L44,186 L60,121 L10,79 L75,74 Z" fill="#fff" stroke="#50535F" stroke-width="12" stroke-linejoin="round"/></svg></div><div class="body">
+  <p class="q">Four Lumas raced across the galaxy. Here is how far each one flew
+     <span class="grp">(in light-years):</span>
+     <span class="num val grp">&nbsp;Red <span class="fr"><span>2</span><span>3</span></span>,
+     &nbsp;Blue <span class="fr"><span>5</span><span>8</span></span>,
+     &nbsp;Green <span class="fr"><span>3</span><span>4</span></span>,
+     &nbsp;Yellow <span class="fr"><span>7</span><span>12</span></span></span></p>
+  <p class="sub2"><span class="lbl">a.</span><span class="txt">
+     <span class="ask">Rename</span> all four fractions using the LCD.</span></p>
+  <div class="row">LCD = <span class="bx"></span></div>
+  <div class="cardrow grid4 num">
+    <div class="card">Red <span class="fr"><span><span class="bx ans"></span></span><span><span class="bx ans"></span></span></span></div>
+    <div class="card">Blue <span class="fr"><span><span class="bx ans"></span></span><span><span class="bx ans"></span></span></span></div>
+    <div class="card">Green <span class="fr"><span><span class="bx ans"></span></span><span><span class="bx ans"></span></span></span></div>
+    <div class="card">Yellow <span class="fr"><span><span class="bx ans"></span></span><span><span class="bx ans"></span></span></span></div>
+  </div>
+  <p class="sub2"><span class="lbl">b.</span><span class="txt">
+     <span class="ask">Order</span> the four fractions from least to greatest.</span></p>
+  <div class="order num"><span class="end">least</span>
+    <span class="bx ans"></span>&lt;<span class="bx ans"></span>&lt;<span class="bx ans"></span>&lt;<span class="bx ans"></span>
+    <span class="end">greatest</span></div>
+  <p class="sub2 inl"><span class="lbl">c.</span><span class="txt"><span class="bonus"><svg class="bstar" viewBox="0 0 200 200" aria-label="bonus star to color in"><path d="M100,14 L125,74 L190,79 L140,121 L156,186 L100,151 L44,186 L60,121 L10,79 L75,74 Z" fill="#fff" stroke="#50535F" stroke-width="14" stroke-linejoin="round"/></svg> Bonus!</span>
+     <span class="ask">Name a fraction</span> between Red's
+     <span class="num val"><span class="fr"><span>2</span><span>3</span></span></span> and Green's
+     <span class="num val"><span class="fr"><span>3</span><span>4</span></span></span>.
+     Hint: use part a.</span><span class="fr"><span><span class="bx ans"></span></span><span><span class="bx ans"></span></span></span></p>
+  <p class="sub2"><span class="lbl">d.</span><span class="txt">
+     <span class="ask">Write &lt;, &gt;, or =</span> in each circle. For mixed numbers,
+     compare the whole numbers first.</span></p>
+  <div class="cardrow grid4 num cmp4">
+    <div class="card"><span class="fr"><span>4</span><span>9</span></span><span class="oc"></span><span class="fr"><span>5</span><span>12</span></span></div>
+    <div class="card"><span class="mixed">3<span class="fr"><span>2</span><span>5</span></span></span><span class="oc"></span><span class="mixed">3<span class="fr"><span>3</span><span>8</span></span></span></div>
+    <div class="card"><span class="mixed">2<span class="fr"><span>1</span><span>3</span></span></span><span class="oc"></span><span class="mixed">1<span class="fr"><span>7</span><span>8</span></span></span></div>
+    <div class="card"><span class="fr"><span>6</span><span>8</span></span><span class="oc"></span><span class="fr"><span>9</span><span>12</span></span></div>
+  </div>
+</div></div>
+
+<div class="p"><div class="qcol"><div class="badge">10</div><svg class="qstar" viewBox="0 0 200 200" aria-label="star to color in"><path d="M100,14 L125,74 L190,79 L140,121 L156,186 L100,151 L44,186 L60,121 L10,79 L75,74 Z" fill="#fff" stroke="#50535F" stroke-width="12" stroke-linejoin="round"/></svg></div><div class="body">
+  <p class="q">Rosalina has <b class="num val">4</b> Lumas: Red, Blue, Green, and Yellow. She
+     picks <b class="num val">2</b> of them to guard the Comet Observatory.</p>
+  <p class="sub2"><span class="lbl">a.</span><span class="txt">
+     <span class="ask">Finish the organized list</span> of every pair. Red is started for you.
+     R-B and B-R are the same pair, and you may not need every slot.</span></p>
+  <div class="olist num">
+    <div class="pair">R &ndash; <span class="bx"></span></div>
+    <div class="pair">R &ndash; <span class="bx"></span></div>
+    <div class="pair">R &ndash; <span class="bx"></span></div>
+    <div class="pair">B &ndash; <span class="bx"></span></div>
+    <div class="pair"><span class="bx"></span> &ndash; <span class="bx"></span></div>
+    <div class="pair"><span class="bx"></span> &ndash; <span class="bx"></span></div>
+    <div class="pair"><span class="bx"></span> &ndash; <span class="bx"></span></div>
+    <div class="pair"><span class="bx"></span> &ndash; <span class="bx"></span></div>
+  </div>
+  <p class="sub2 inl"><span class="lbl">b.</span><span class="txt">
+     <span class="ask">Count</span> the different pairs.</span><span class="bx ans"></span><span class="unit">pairs</span></p>
+  <p class="sub2 inl"><span class="lbl">c.</span><span class="txt">Luigi has <b class="num">3</b> hats
+     and <b class="num">2</b> capes. <span class="ask">How many outfits</span> can he make?</span><span class="bx ans"></span><span class="unit">outfits</span></p>
+</div></div>
+
+<div class="reflect">The question I found hardest was #<span class="bx sm"></span> because
+  <span class="wl"></span></div>
+<p class="footer">&#9733; Galaxy saved! Super Star Captain! &#9733;</p>
+</div>
+
+<!-- ============================ PAGE 7: ANSWER KEY ============================ -->
+<div class="page key">
+
+<div class="mini">
+  <svg width="28" height="28" viewBox="0 0 200 200" aria-label="star">
+    <path d="M100,12 L126,74 L192,78 L141,121 L158,188 L100,152 L42,188 L59,121
+             L8,78 L74,74 Z" fill="#E3B23C" stroke="#1A1B26" stroke-width="12"
+          stroke-linejoin="round"/>
+  </svg>
+  <h1>Answer Key</h1>
+  <div class="pg">For grown-ups only: not part of the student pages</div>
+</div>
+
+<p class="keynote"><b>Pacing:</b> about 25 minutes per sitting. Stop after page 4. Pages 5 and 6 are the hardest, so start them rested.</p>
+<table class="ktab">
+  <colgroup><col class="cq"><col><col class="cw"></colgroup>
+  <tr><th>Question</th><th>Answer</th><th>Watch for</th></tr>
+
+  <tr><td><span class="qn">1</span><span class="ref">4-1, 4-2<br>pp. 134&ndash;137</span></td>
+      <td>Prime (P): <span class="a">23, 41</span><br>Composite (C): <span class="a">39, 49, 91</span><br>
+          Neither (N): <span class="a">1</span></td>
+      <td class="why">1 marked prime: it has only one factor, itself. 49 (7 &times; 7) and 91
+        (7 &times; 13) marked prime: they are odd and not divisible by 3 or 5, so they look
+        prime.</td></tr>
+
+  <tr><td><span class="qn">2</span><span class="ref">4-2<br>p. 137</span></td>
+      <td>a. Any tree whose branches all end in primes, for example 72 &rarr; 8 &times; 9 &rarr; (2 &times; 4) &times; (3 &times; 3) &rarr; 2 &times; 2 &times; 2 &times; 3 &times; 3<br>
+          b. <span class="a">72 = 2&sup3; &times; 3&sup2;</span><br>
+          c. Base <span class="a">5</span>, exponent <span class="a">3</span>, value <span class="a">125</span></td>
+      <td class="why">2&sup3; &times; 9 (9 is not prime). 2 &times; 2 &times; 2 &times; 3 &times; 3
+        with no exponents. 15 for 5&sup3; (5 &times; 3 instead of 5 &times; 5 &times; 5).</td></tr>
+
+  <tr><td><span class="qn">3</span><span class="ref">4-3<br>pp. 138&ndash;139</span></td>
+      <td>a. 24: 1, 2, 3, 4, 6, 8, 12, 24<br>
+          &nbsp;&nbsp;&nbsp; 36: 1, 2, 3, 4, 6, 9, 12, 18, 36<br>
+          &nbsp;&nbsp;&nbsp; 48: 1, 2, 3, 4, 6, 8, 12, 16, 24, 48<br>
+          b. <span class="a">12 bags</span><br>
+          c. <span class="a">2</span> Star Bits, <span class="a">3</span> coins, <span class="a">4</span> mushrooms<br>
+          d. 8 is a <span class="a">factor</span>; 48 is a <span class="a">multiple</span></td>
+      <td class="why">24, which divides 24 and 48 but not 36. 6, which is common but not the
+        greatest. In d, swapped words: a factor divides into 24 evenly; a multiple is
+        24 times a whole number.</td></tr>
+
+  <tr><td><span class="qn">4</span><span class="ref">4-4, 4-6<br>pp. 141, 144</span></td>
+      <td>a. <span class="a">15</span>, <span class="a">20</span>, <span class="a">3</span>,
+          <span class="a">42</span> (left to right)<br>
+          b. 2/9 &rarr; <span class="a">0</span>, &nbsp; 11/12 &rarr; <span class="a">1</span>, &nbsp;
+          4/7 &rarr; <span class="a">&frac12;</span></td>
+      <td class="why">In a, changing only the top or only the bottom (the moves are &times;5,
+        &times;4, &divide;6, &times;7). In b, compare the numerator with half the denominator.</td></tr>
+
+  <tr><td><span class="qn">5</span><span class="ref">4-5<br>pp. 142&ndash;143</span></td>
+      <td>a. 18/24: GCF <span class="a">6</span> &rarr; <span class="a">3/4</span><br>
+          &nbsp;&nbsp;&nbsp; 28/42: GCF <span class="a">14</span> &rarr; <span class="a">2/3</span><br>
+          &nbsp;&nbsp;&nbsp; 45/60: GCF <span class="a">15</span> &rarr; <span class="a">3/4</span><br>
+          b. <span class="a">Yes</span>: 15 = 3 &times; 5 and 28 = 2 &times; 2 &times; 7 share
+          no factor except 1.<br>Sample answer: <i>&ldquo;15 = 3 &times; 5 and 28 = 2 &times; 2 &times; 7. They share no factor except 1, so it is already in lowest terms.&rdquo;</i></td>
+      <td class="why">14/21 or 9/12: divided by a common factor that is not the greatest, so
+        only part-way simplified. In b, accept any reason that says the only common factor
+        is 1.</td></tr>
+
+  <tr><td><span class="qn">6</span><span class="ref">4-7<br>pp. 146&ndash;147</span></td>
+      <td>a. <span class="a">36 minutes</span><br>
+          b. <span class="a">27/36</span>, <span class="a">30/36</span>, <span class="a">28/36</span></td>
+      <td class="why">12 (works for 4 and 6, not 9). 216 = 4 &times; 6 &times; 9 (a common
+        multiple, but not the least).</td></tr>
+
+  <tr><td><span class="qn">7</span><span class="ref">4-8, 4-9<br>pp. 148&ndash;151</span></td>
+      <td>a. <span class="a">2&frac34;</span><br>
+          b. One whole pie shaded, plus <span class="a">2 of the 3 slices</span> of the other<br>
+          c. 17/5 &rarr; <span class="a">3</span>, &nbsp; 2 1/6 &rarr; <span class="a">2</span>, &nbsp;
+          23/6 &rarr; <span class="a">4</span></td>
+      <td class="why">In a, 11/12 (counting all 12 slices as one whole) or 11/4 (right value,
+        but not a mixed number). In c, 17/5 = 3 2/5 and 2/5 is less than &frac12;, so 3;
+        23/6 = 3 5/6, almost 4.</td></tr>
+
+  <tr><td><span class="qn">8</span><span class="ref">4-8, 4-9<br>pp. 148&ndash;151</span></td>
+      <td>a. 23 &divide; 4 = 5 R3, so <span class="a">5&frac34;</span><br>
+          b. <span class="a">3 2/5</span>, <span class="a">3</span>, <span class="a">14/3</span><br>
+          c. <span class="a">7</span>; any numerator <span class="a">8 or more</span><br>
+          d. A = <span class="a">1&frac14;</span>, B = <span class="a">2&frac34;</span>,
+          C on the <span class="a">first tick after 2</span></td>
+      <td class="why">17/5 written as 3.4, a decimal instead of a mixed number. For 4 2/3: 9/3 (4 + 2 + 3) or 24/3 (4 &times; 3 &times; 2). On the line,
+        counting tick marks as whole numbers instead of fourths.</td></tr>
+
+  <tr><td><span class="qn">9</span><span class="ref">4-10, p. 152<br>density,<br>p. 159</span></td>
+      <td>a. Red <span class="a">16/24</span>, Blue <span class="a">15/24</span>,
+          Green <span class="a">18/24</span>, Yellow <span class="a">14/24</span><br>
+          b. <span class="a">7/12 &lt; 5/8 &lt; 2/3 &lt; 3/4</span><br>
+          c. (Bonus) <span class="a">17/24</span> (35/48 and others also work)<br>
+          d. <span class="a grp">4/9 &gt; 5/12</span>, <span class="a grp">3 2/5 &gt; 3 3/8</span>,
+          <span class="a grp">2 1/3 &gt; 1 7/8</span>, <span class="a grp">6/8 = 9/12</span></td>
+      <td class="why">Ordering by denominator or numerator alone. In d, 2 1/3 vs 1 7/8: comparing
+        1/3 with 7/8 instead of the whole numbers. 6/8 and 9/12 both equal 3/4.</td></tr>
+
+  <tr><td><span class="qn">10</span><span class="ref">4-11<br>p. 154</span></td>
+      <td>a. R-B, R-G, R-Y, B-G, B-Y, G-Y<br>b. <span class="a">6 pairs</span><br>
+          c. <span class="a">6 outfits</span> (3 &times; 2)</td>
+      <td class="why">12, from counting R-B and B-R as different. Leaving the last two slots
+        empty is correct. In c, 5 from adding 3 + 2 instead of pairing each hat with each
+        cape.</td></tr>
+</table>
+
+</div>
+
+</body></html>

@@ -10,6 +10,7 @@ topic.
 | `chapter-1/` | Hyrule Math Quest | Place value, decimals, Roman numerals, properties |
 | `chapter-2/` | Star Fox Math Mission, Star Fox Bonus Mission | Multiplication |
 | `chapter-3/` | Hogwarts Division Review | Division |
+| `chapter-4/` | Galaxy Number Theory | Number theory and fractions |
 | `grade-3/worksheet/add-large-numbers/` | Pac-Man Addition Maze | Adding four 3-digit numbers |
 
 **Hyrule Math Quest** is a pre-test: Roman numerals, place value to millions,
@@ -29,6 +30,16 @@ quotient, dividing money, and four Remainder Riddles where the student decides w
 the remainder means rounding up or down (one also asks for the leftover itself). Page 5
 is the answer key, which cites the lesson for each question and lists the likely
 wrong answers to watch for.
+
+**Galaxy Number Theory** (7 pages) reviews Chapter 4 in the textbook's lesson order:
+primes, composites and 1, factor trees and exponents, GCF of three numbers, factors
+versus multiples, equivalent and benchmark fractions, lowest terms, LCM and LCD of
+three numbers, fraction pictures and rounding to a whole number, improper fractions
+and mixed numbers on a number line, comparing and ordering (with a bonus on finding
+a fraction between two others), and counting pairs and outfits. Six student pages
+carry color-in stars for scoring, numbered steps, tick-box self-checks and a break
+point after page 4. Page 7 is the answer key: answer and "watch for" columns, the
+lesson for each question, and a pacing note.
 
 **Pac-Man Addition Maze** (Grade 3, 2 pages) is six problems adding four 3-digit
 numbers in columns, ramping from no carrying to carries into the thousands, with
@@ -54,7 +65,7 @@ uv run worksheet audit --source other.html
 uv run worksheet --source other.html audit
 ```
 
-Chapters 2 and 3 build the same way, naming their files:
+Chapters 2 to 4 build the same way, naming their files:
 
 ```sh
 uv run worksheet build --source chapter-2/starfox-math-review.html \
@@ -63,7 +74,13 @@ uv run worksheet build --source chapter-2/starfox-bonus-mission.html \
                        --output chapter-2/StarFox-Bonus-Mission.pdf
 uv run worksheet build --source chapter-3/hogwarts-math-review.html \
                        --output chapter-3/Hogwarts-Division-Review.pdf
+uv run worksheet build --source chapter-4/galaxy-number-theory-review.html \
+                       --output chapter-4/Mario-Galaxy-Number-Theory-Review.pdf
 ```
+
+Chapter 4's banner photo is not in the repo. Put an image at
+`chapter-4/mario-banner.jpg` before building; it is cropped to fit and printed in
+greyscale. Both that file and the PDF built from it are git-ignored.
 
 The Pac-Man sheet is generated: `generate.py` holds the problems, computes every
 answer and carry, and writes the HTML. Edit the script, never the HTML, then:
@@ -74,11 +91,11 @@ uv run worksheet build --source grade-3/worksheet/add-large-numbers/pacman-addit
                        --output grade-3/worksheet/add-large-numbers/PacMan-Addition-Maze.pdf
 ```
 
-The audit gates are not wired to it: like chapters 2 and 3, it would fail chapter 1's
+The audit gates are not wired to it: like chapters 2 to 4, it would fail chapter 1's
 content and page-count checks. Its answer key cannot drift from its problems,
 because both are produced from the same numbers by the same run.
 
-### What the gates cover for chapters 2 and 3
+### What the gates cover for chapters 2 to 4
 
 The print gates (tokens, binding, contrast, artwork) apply to any worksheet and
 pass for both Star Fox sheets and the Hogwarts sheet. The correctness gates do not
@@ -88,6 +105,12 @@ expects chapter 1's four pages (the Star Fox bonus sheet has three, the Hogwarts
 sheet five). The Star Fox and Hogwarts answer keys were checked against computed
 values when written, and nothing re-checks them after an edit. Bringing them under
 the gates means per-worksheet content and page counts.
+
+Chapter 4 passes the token, contrast and artwork gates. The binding gate reports
+seven rules whose `spec.py` model is chapter 1's styling (green table cells and
+cards, the quest wash, the old key box). Chapter 4 deliberately prints given
+numbers in ink and keeps green for answer spaces, so those bindings do not apply
+to it. Its key was checked by hand against the questions when written.
 
 ## Why the gates exist
 
@@ -180,6 +203,9 @@ chapter-2/
 chapter-3/
   hogwarts-math-review.html   the worksheet (source of truth)
   Hogwarts-Division-Review.pdf
+chapter-4/
+  galaxy-number-theory-review.html   the worksheet (source of truth)
+  mario-banner.jpg                   banner photo, local only (git-ignored)
 grade-3/worksheet/add-large-numbers/
   generate.py                 the problems and answers (source of truth)
   pacman-addition-maze.html   generated, do not edit
